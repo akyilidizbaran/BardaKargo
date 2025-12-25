@@ -1,0 +1,186 @@
+/* Basic Map Styling */
+#map {
+    width: 100%;
+    min-height: 500px;
+}
+
+/* Navbar */
+.navbar-brand i {
+    color: #fff;
+}
+
+.nav-link.active {
+    font-weight: bold;
+    color: #fff !important;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+/* Status Badges */
+.badge-status-CREATED {
+    background-color: #6c757d;
+    color: white;
+}
+
+/* Secondary */
+.badge-status-ACCEPTED {
+    background-color: #0dcaf0;
+    color: black;
+}
+
+/* Info */
+.badge-status-IN_TRANSIT {
+    background-color: #ffc107;
+    color: black;
+}
+
+/* Warning */
+.badge-status-AT_HUB {
+    background-color: #0d6efd;
+    color: white;
+}
+
+/* Primary */
+.badge-status-OUT_FOR_DELIVERY {
+    background-color: #6f42c1;
+    color: white;
+}
+
+/* Purple */
+.badge-status-DELIVERED {
+    background-color: #198754;
+    color: white;
+}
+
+/* Success */
+.badge-status-RETURNED {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* Danger */
+.badge-status-CANCELLED {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* Timeline */
+.timeline {
+    list-style: none;
+    padding-left: 0;
+    position: relative;
+}
+
+.timeline-item {
+    position: relative;
+    padding-left: 40px;
+    padding-bottom: 30px;
+    border-left: 2px solid #e9ecef;
+}
+
+.timeline-item:last-child {
+    border-left: transparent;
+}
+
+.timeline-icon {
+    position: absolute;
+    left: -16px;
+    top: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #0d6efd;
+    text-align: center;
+    line-height: 28px;
+    color: #0d6efd;
+    font-size: 14px;
+}
+
+.timeline-item.completed {
+    border-left-color: #198754;
+}
+
+.timeline-item.completed .timeline-icon {
+    background: #198754;
+    border-color: #198754;
+    color: #fff;
+}
+
+/* Progress Tracker */
+.step-progressbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    position: relative;
+    padding: 0 20px;
+}
+
+.step-progressbar::before {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 40px;
+    right: 40px;
+    height: 4px;
+    background: #e9ecef;
+    z-index: 0;
+}
+
+.step-item {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    background: #fff;
+    padding: 0 10px;
+}
+
+.step-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e9ecef;
+    margin: 0 auto 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6c757d;
+    font-weight: bold;
+}
+
+.step-item.active .step-circle {
+    background: #0d6efd;
+    color: #fff;
+}
+
+.step-item.completed .step-circle {
+    background: #198754;
+    color: #fff;
+}
+
+.step-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    max-width: 80px;
+    margin: 0 auto;
+}
+
+.step-item.active .step-label {
+    color: #0d6efd;
+    font-weight: bold;
+}
+
+/* Utilities */
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.card {
+    border-radius: 0.5rem;
+    border: none;
+}
+
+.card-header {
+    font-weight: 600;
+}

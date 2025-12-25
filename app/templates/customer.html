@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Müşteri Yönetimi</h5>
+                <span class="badge bg-light text-primary">{{ customers|length }} Müşteri</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Müşteri Bilgileri</th>
+                                <th>İletişim</th>
+                                <th class="text-center">Toplam Kargo</th>
+                                <th class="text-end">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in customers %}
+                            <tr>
+                                <td>#{{ c.id }}</td>
+                                <td>
+                                    <div class="fw-bold">{{ c.full_name }}</div>
+                                    <small class="text-muted">Kullanıcı: {{ c.full_name|lower|replace(' ', '')
+                                        }}</small>
+                                </td>
+                                <td>
+                                    <div><i class="fas fa-envelope me-1 text-muted"></i> {{ c.email }}</div>
+                                    <div><i class="fas fa-phone me-1 text-muted"></i> {{ c.phone }}</div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info rounded-pill">{{ c.shipment_count }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-primary"
+                                        onclick="viewShipments({{ c.id }}, '{{ c.full_name }}')">
+                                        <i class="fas fa-box-open me-1"></i> Kargoları Gör
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Shipments Modal -->
+<div class="modal fade" id="shipmentsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title" id="modalTitle">Müşteri Kargoları</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="modalLoading" class="text-center p-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0" id="modalTable">
+                        <thead>
+                            <tr>
+                                <th>Takip No</th>
+                                <th>Durum</th>
+                                <th>Alıcı / Lokasyon</th>
+                                <th>Tarih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalBody">
+                            <!-- Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function viewShipments(cid, name) {
+        const modal = new bootstrap.Modal(document.getElementById('shipmentsModal'));
+        document.getElementById('modalTitle').innerText = `${name} - Kargo Geçmişi`;
+        document.getElementById('modalBody').innerHTML = '';
+        document.getElementById('modalLoading').classList.remove('d-none');
+        document.getElementById('modalTable').classList.add('d-none');
+
+        modal.show();
+
+        fetch(`/api/customers/${cid}/shipments`)
+            .then(res => res.json())
+            .then(data => {
+                const body = document.getElementById('modalBody');
+                document.getElementById('modalLoading').classList.add('d-none');
+                document.getElementById('modalTable').classList.remove('d-none');
+
+                if (data.length === 0) {
+                    body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Kayıtlı kargo bulunamadı.</td></tr>';
+                    return;
+                }
+
+                const STATUS_MAP = {
+                    'CREATED': 'OLUŞTURULDU',
+                    'IN_TRANSIT': 'YOLDA',
+                    'DELIVERED': 'TESLİM EDİLDİ',
+                    'courier_assigned': 'KURYE ATANDI'
+                };
+
+                data.forEach(item => {
+                    let statusLabel = STATUS_MAP[item.status] || item.status;
+                    let badgeClass = 'bg-secondary';
+                    if (item.status === 'DELIVERED') badgeClass = 'bg-success';
+                    if (item.status === 'IN_TRANSIT') badgeClass = 'bg-warning text-dark';
+
+                    body.innerHTML += `
+                        <tr>
+                            <td class="font-monospace">${item.tracking_no}</td>
+                            <td><span class="badge ${badgeClass}">${statusLabel}</span></td>
+                            <td>
+                                <div>${item.receiver_city || '-'}</div>
+                                <small class="text-muted">${item.receiver_district || ''}</small>
+                            </td>
+                            <td>${item.updated_at || ''}</td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+</script>
+{% endblock %}

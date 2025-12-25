@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0"><i class="fas fa-lock me-2"></i>{{ role }} Girişi</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ action_url or url_for('main.login') }}">
+                    <div class="mb-3">
+                        <label class="form-label">E-posta / Telefon / Kullanıcı Adı</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="text" name="identifier" class="form-control" required autofocus>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Şifre</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-key"></i></span>
+                            <input type="password" name="password" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">Giriş Yap</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center bg-white border-0 py-3">
+                {% if role == 'Müşteri' %}
+                <p class="mb-0">Hesabınız yok mu? <a href="{{ url_for('main.customer_register') }}">Kayıt Ol</a></p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if role == 'generic' %}
+        <div class="mt-4 text-center">
+            <a href="{{ url_for('main.customer_login') }}" class="btn btn-outline-secondary me-2">Müşteri Girişi</a>
+            <a href="{{ url_for('main.courier_login') }}" class="btn btn-outline-secondary">Kurye Girişi</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <form method="POST">
+            <div class="row">
+                <!-- SENDER -->
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <strong><i class="fas fa-box-open me-2"></i>Gönderici Bilgileri</strong>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                                data-bs-target="#addCustomerModal">
+                                <i class="fas fa-plus"></i> Yeni Müşteri
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label small text-muted">Müşteri Seç</label>
+                                <select name="sender_id" class="form-select" required>
+                                    <option value="">Seçiniz...</option>
+                                    {% for c in customers %}
+                                    <option value="{{ c.id }}">{{ c.full_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted">Çıkış Adresi</label>
+                                <div class="input-group">
+                                    <select name="sender_addr_id" class="form-select" required>
+                                        <option value="">Önce Müşteri Seçiniz...</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal"
+                                        data-bs-target="#addAddressModal">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECEIVER -->
+                <div class="col-md-6 mb-3">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <strong><i class="fas fa-dolly me-2"></i>Alıcı Bilgileri</strong>
+                            <!-- Same modal for customer creation -->
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal"
+                                data-bs-target="#addCustomerModal">
+                                <i class="fas fa-plus"></i> Yeni Müşteri
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label small text-muted">Müşteri Seç</label>
+                                <select name="receiver_id" class="form-select" required>
+                                    <option value="">Seçiniz...</option>
+                                    {% for c in customers %}
+                                    <option value="{{ c.id }}">{{ c.full_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small text-muted">Teslimat Adresi</label>
+                                <div class="input-group">
+                                    <select name="receiver_addr_id" class="form-select" required>
+                                        <option value="">Önce Müşteri Seçiniz...</option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal"
+                                        data-bs-target="#addAddressModal">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARGO INFO -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title text-muted mb-3">Kargo Detayları</h5>
+                    <div class="row align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label">Ağırlık (kg)</label>
+                            <input type="number" step="0.1" name="weight" class="form-control" placeholder="Örn: 5.5"
+                                required>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button type="submit" class="btn btn-primary btn-lg px-5">
+                                <i class="fas fa-paper-plane me-2"></i>Gönderiyi Oluştur
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: New Customer -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Yeni Müşteri Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label>Ad Soyad</label>
+                    <input type="text" id="newCustName" class="form-control" required>
+                </div>
+                <div class="mb-2">
+                    <label>Telefon</label>
+                    <input type="text" id="newCustPhone" class="form-control">
+                </div>
+                <div class="mb-2">
+                    <label>E-Posta</label>
+                    <input type="email" id="newCustEmail" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary" id="btnSaveCustomer">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: New Address -->
+<div class="modal fade" id="addAddressModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Yeni Adres Ekle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label>Hangi Müşteri İçin?</label>
+                    <select id="newAddrCustId" class="form-select">
+                        {% for c in customers %}
+                        <option value="{{ c.id }}">{{ c.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label>Başlık (Ev, İş...)</label>
+                    <input type="text" id="newAddrLabel" class="form-control" placeholder="Ofis">
+                </div>
+                <div class="mb-2">
+                    <label>Şehir</label>
+                    <select id="newAddrCity" class="form-select">
+                        <option value="Istanbul">Istanbul</option>
+                        <option value="Ankara">Ankara</option>
+                        <option value="Izmir">Izmir</option>
+                        <option value="Bursa">Bursa</option>
+                        <option value="Antalya">Antalya</option>
+                        <!-- ... simplified list ... -->
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label>Açık Adres</label>
+                    <textarea id="newAddrFull" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary" id="btnSaveAddress">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

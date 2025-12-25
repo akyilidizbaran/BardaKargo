@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center mb-5">
+    <div class="col-md-6">
+        <form method="GET" action="{{ url_for('main.track') }}"
+            class="d-flex gap-2 p-3 bg-white shadow-sm rounded-pill">
+            <input type="text" name="tracking_no" class="form-control border-0 bg-transparent form-control-lg ms-2"
+                placeholder="Takip No Giriniz (Örn: 8E2B1CND)" value="{{ tracking_no or '' }}" required>
+            <button class="btn btn-primary rounded-pill px-4" type="submit"><i class="fas fa-search"></i></button>
+        </form>
+    </div>
+</div>
+
+{% if shipment %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <!-- Progress Bar -->
+        {% set steps = ['CREATED', 'ACCEPTED', 'IN_TRANSIT', 'AT_HUB', 'OUT_FOR_DELIVERY', 'DELIVERED'] %}
+        {% set step_labels = {'CREATED': 'Oluşturuldu', 'ACCEPTED': 'Kabul Edildi', 'IN_TRANSIT': 'Yolda', 'AT_HUB':
+        'Transfer', 'OUT_FOR_DELIVERY': 'Dağıtımda', 'DELIVERED': 'Teslim Edildi'} %}
+        {% set current_idx = steps.index(shipment.status) if shipment.status in steps else -1 %}
+
+        <div class="step-progressbar">
+            {% for s in steps %}
+            <div class="step-item {{ 'completed' if loop.index0 <= current_idx else '' }}">
+                <div class="step-circle">
+                    {% if loop.index0 < current_idx %}<i class="fas fa-check"></i>{% elif loop.index0 == current_idx
+                        %}<i class="fas fa-truck"></i>{% else %}{{ loop.index }}{% endif %}
+                </div>
+                <div class="step-label">{{ step_labels[s] }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4 shadow border-0">
+            <div class="card-body text-center py-4">
+                <h5 class="text-muted small">TAKİP NUMARASI</h5>
+                <h2 class="text-primary font-monospace cursor-pointer"
+                    onclick="copyToClipboard('{{ shipment.tracking_no }}')">
+                    {{ shipment.tracking_no }}
+                </h2>
+                <div class="mt-3">
+                    <span class="badge badge-status-{{ shipment.status }} fs-6 px-3 py-2 rounded-pill">{{
+                        shipment.status|tr_status }}</span>
+                </div>
+                <hr class="my-4">
+                <div class="row text-start">
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Ağırlık</small>
+                        <strong>{{ shipment.weight_kg }} kg</strong>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted d-block">Oluşturma</small>
+                        <strong>{{ shipment.created_at.strftime('%d.%m.%Y') }}</strong>
+                    </div>
+                </div>
+
+                {% if events and events[0].location_text %}
+                <div class="alert alert-info text-start small">
+                    <i class="fas fa-map-marker-alt text-danger me-1"></i>
+                    <strong>Son Konum:</strong> {{ events[0].location_text }}
+                    {% if events[0].lat and events[0].lng %}
+                    <br>
+                    <a href="https://www.google.com/maps?q={{ events[0].lat }},{{ events[0].lng }}" target="_blank"
+                        class="text-decoration-none fw-bold mt-1 d-block">
+                        Haritada Gör <i class="fas fa-external-link-alt"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="fas fa-history me-2 text-primary"></i>Hareket Geçmişi</h5>
+            </div>
+            <div class="card-body">
+                <ul class="timeline mt-3">
+                    {% for event in events %}
+                    <li class="timeline-item {{ 'completed' if loop.first else '' }}">
+                        <div class="timeline-icon">
+                            {% if event.event_type == 'DELIVERED' %}<i class="fas fa-box-open"></i>
+                            {% elif event.event_type == 'OUT_FOR_DELIVERY' %}<i class="fas fa-shipping-fast"></i>
+                            {% elif event.event_type == 'ARRIVED_HUB' or event.event_type == 'AT_HUB' %}<i
+                                class="fas fa-warehouse"></i>
+                            {% elif event.event_type == 'IN_TRANSIT' %}<i class="fas fa-route"></i>
+                            {% else %}<i class="fas fa-clipboard-check"></i>{% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ event.event_type|tr_status }}</strong>
+                            <small class="text-muted">{{ event.event_time.strftime('%d %b %H:%M') }}</small>
+                        </div>
+                        <div class="text-muted small mt-1">{{ event.note }}</div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if not events %}
+                <p class="text-muted text-center py-4">Hareket kaydı bulunamadı.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mini Map Logic (Conditional) -->
+{% if events and events[0].lat and events[0].lng %}
+<div class="row mt-4 justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow border-0">
+            <div class="card-header bg-white">
+                <h6 class="mb-0 text-primary"><i class="fas fa-map-marker-alt me-2"></i>Son Konum Haritası</h6>
+            </div>
+            <div class="card-body p-0">
+                <div id="miniMap" style="height: 300px; width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if events and events[0].lat and events[0].lng %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof L === 'undefined') {
+            console.warn('Leaflet not loaded');
+            return;
+        }
+
+        var mapElement = document.getElementById('miniMap');
+        if (!mapElement) return;
+
+        // Safe Jinja injection
+        var lat = {{ events[0].lat| tojson
+    }};
+    var lng = {{ events[0].lng| tojson }};
+    var txt = {{ events[0].location_text| tojson }};
+
+    var map = L.map('miniMap').setView([lat, lng], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    L.marker([lat, lng]).addTo(map)
+        .bindPopup("<b>Son Konum</b><br>" + (txt || '')).openPopup();
+    });
+</script>
+{% endif %}
+{% endblock %}

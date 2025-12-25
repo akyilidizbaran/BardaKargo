@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow mb-3">
+            <div class="card-header bg-dark text-white">
+                <i class="fas fa-route me-2"></i>Kurye Rota Planı
+            </div>
+            <div class="card-body">
+                {% if shipment %}
+                <div class="alert alert-info">
+                    <strong>Kargo:</strong> {{ shipment.tracking_no }}
+                    <span class="badge badge-status-{{ shipment.status }} ms-2">{{ shipment.status|tr_status
+                        }}</span><br>
+                    <strong>Hedef:</strong> {{ shipment.full_address }}
+                </div>
+
+                <form method="GET">
+                    <input type="hidden" name="driver_id" value="{{ selected_driver_id }}">
+                    <input type="hidden" name="shipment_id" value="{{ shipment.id }}">
+
+                    <div class="mb-3">
+                        <label>Başlangıç Hub (Konum)</label>
+                        <select name="start_hub_id" class="form-select">
+                            {% for h in hubs %}
+                            <option value="{{ h.id }}" {% if path_data and path_data.start_hub.id==h.id %}selected{%
+                                endif %}>{{ h.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Kriter</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="metric" id="m1" value="DISTANCE" {{ 'checked' if
+                                selected_metric=='DISTANCE' else '' }}>
+                            <label class="btn btn-outline-primary" for="m1">En Kısa Mesafe</label>
+
+                            <input type="radio" class="btn-check" name="metric" id="m2" value="DURATION" {{ 'checked' if
+                                selected_metric=='DURATION' else '' }}>
+                            <label class="btn btn-outline-primary" for="m2">En Hızlı</label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Rotayı Hesapla</button>
+                    <a href="/courier" class="btn btn-outline-secondary w-100 mt-2">Kurye Paneline Dön</a>
+                </form>
+                {% else %}
+                <p>Kargo seçilmedi.</p>
+                <a href="/courier" class="btn btn-secondary">Geri</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if path_data %}
+        <div class="card shadow bg-light">
+            <div class="card-header border-success">
+                <h6 class="mb-0 text-success">Rota Sonucu</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Toplam Mesafe/Süre:</span>
+                    <strong class="text-dark">{{ path_data.total_cost|round(1) }}</strong>
+                </div>
+                <div class="timeline ps-3 mt-3">
+                    {% for step in path_data.steps %}
+                    <div class="position-relative pb-3 border-start border-2 border-primary ps-3">
+                        <small class="text-muted">Hub {{ step.from_hub_id }} &rarr; Hub {{ step.to_hub_id }}</small><br>
+                        <strong>{{ step.distance_km }} km</strong>
+                    </div>
+                    {% endfor %}
+                    <div class="position-relative ps-3">
+                        <i class="fas fa-flag-checkered text-success" style="margin-left: -1.3rem;"></i>
+                        <strong>VARIŞ: {{ shipment.receiver_city }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-8">
+        <div id="map" class="shadow rounded border" style="height: 600px;"></div>
+    </div>
+</div>
+
+{% if path_data %}
+<script>
+    var routeData = {{ path_data| tojson }};
+</script>
+{% endif %}
+<script>
+    var hubsData = {{ hubs| tojson }};
+</script>
+<script src="{{ url_for('static', filename='route.js') }}"></script>
+{% endblock %}

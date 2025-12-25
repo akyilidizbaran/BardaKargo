@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <!-- Sidebar / Driver Selector -->
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm sticky-top" style="top: 90px; z-index: 1;">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-user-astronaut me-2"></i>Kurye Paneli</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Kurye Seçiniz</label>
+                    <select id="driverSelect" class="form-select form-select-lg">
+                        <option value="">Seçim Yapın...</option>
+                        {% for d in drivers %}
+                        <option value="{{ d.id }}">{{ d.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div id="driverActions" class="d-none">
+                    <hr>
+                    <h6>Hızlı İşlemler</h6>
+                    <button id="btnAssignRandom" class="btn btn-outline-primary w-100 mb-2">
+                        <i class="fas fa-random me-2"></i>Rastgele 5 Kargo Ata
+                    </button>
+                    <div class="small text-muted text-center">
+                        Demo amaçlıdır. Havuzdan rastgele 5 kargoyu bu kuryeye atar.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-md-9">
+        <!-- Admin: Create Courier User -->
+        <div class="card shadow-sm mb-4 border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Yeni Kurye Hesabı Oluştur</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">Sürücü Seç</label>
+                        <select name="driver_id" class="form-select" required>
+                            <option value="">Seçiniz...</option>
+                            {% for d in drivers %}
+                            <option value="{{ d.id }}">{{ d.full_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Kullanıcı Adı</label>
+                        <input type="text" name="username" class="form-control" required placeholder="kurye_ali">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Şifre</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-success w-100">Oluştur</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="row g-3 mb-4" id="kpiRow" style="display:none;">
+            <div class="col-md-4">
+                <div class="card bg-primary text-white h-100">
+                    <div class="card-body">
+                        <h5>Aktif Teslimat</h5>
+                        <h2 id="kpiActive">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white h-100">
+                    <div class="card-body">
+                        <h5>Tamamlanan (Bugün)</h5>
+                        <h2 id="kpiCompleted">0</h2> <!-- Not impl in API yet, placeholder -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-warning text-dark h-100">
+                    <div class="card-body">
+                        <h5>Acil / Geciken</h5>
+                        <h2>0</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task List -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Atanmış Kargo Listesi</h5>
+                <span id="refreshBtn" class="cursor-pointer text-primary"><i class="fas fa-sync-alt"></i> Yenile</span>
+            </div>
+            <div class="card-body p-0">
+                <div id="loading" class="text-center p-5 d-none">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle" id="tasksTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tracking No</th>
+                                <th>Durum</th>
+                                <th>Varış</th>
+                                <th>Son Güncelleme</th>
+                                <th>Aksiyonlar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasksBody">
+                            <tr>
+                                <td colspan="5" class="text-center p-4 text-muted">Önce kurye seçiniz.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Durum Güncelle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalShipmentId">
+                <div class="mb-3">
+                    <label class="form-label">Yeni Durum</label>
+                    <select id="modalStatusSelect" class="form-select">
+                        <option value="IN_TRANSIT">Yolda (IN_TRANSIT)</option>
+                        <option value="ARRIVED_HUB">Hub'a Ulaştı (ARRIVED_HUB)</option>
+                        <option value="OUT_FOR_DELIVERY">Dağıtıma Çıktı (OUT_FOR_DELIVERY)</option>
+                        <option value="DELIVERED">Teslim Edildi (DELIVERED)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Not</label>
+                    <textarea id="modalNote" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="btnSaveStatus">Güncelle</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Embedded script specifically for Courier logic
+    document.addEventListener('DOMContentLoaded', () => {
+        const driverSelect = document.getElementById('driverSelect');
+        const tasksBody = document.getElementById('tasksBody');
+        const kpiRow = document.getElementById('kpiRow');
+        const driverActions = document.getElementById('driverActions');
+
+        let currentDriverId = null;
+
+        function loadTasks(driverId) {
+            currentDriverId = driverId;
+            document.getElementById('loading').classList.remove('d-none');
+            tasksBody.innerHTML = '';
+
+            fetch(`/api/drivers/${driverId}/shipments`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('loading').classList.add('d-none');
+                    document.getElementById('kpiActive').innerText = data.length;
+
+                    if (data.length === 0) {
+                        tasksBody.innerHTML = '<tr><td colspan="5" class="text-center p-4 text-muted">Aktif görev bulunamadı.</td></tr>';
+                        return;
+                    }
+
+                    const STATUS_MAP = {
+                        'CREATED': 'OLUŞTURULDU',
+                        'ACCEPTED': 'KABUL EDİLDİ',
+                        'IN_TRANSIT': 'YOLDA',
+                        'AT_HUB': 'ŞUBEDE',
+                        'ARRIVED_HUB': 'ŞUBEYE ULAŞTI',
+                        'OUT_FOR_DELIVERY': 'DAĞITIMDA',
+                        'DELIVERED': 'TESLİM EDİLDİ',
+                        'RETURNED': 'İADE',
+                        'CANCELLED': 'İPTAL'
+                    };
+
+                    data.forEach(item => {
+                        const trStatus = STATUS_MAP[item.status] || item.status;
+                        const row = `
+                            <tr>
+                                <td class="fw-bold font-monospace">${item.tracking_no}</td>
+                                <td><span class="badge badge-status-${item.status}">${trStatus}</span></td>
+                                <td>${item.receiver_city}</td>
+                                <td>${item.latest_time || '-'}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="/track?tracking_no=${item.tracking_no}" class="btn btn-outline-secondary" title="Detay"><i class="fas fa-eye"></i></a>
+                                        <a href="/courier/route?driver_id=${driverId}&shipment_id=${item.id}" class="btn btn-outline-primary" title="Rota"><i class="fas fa-route"></i></a>
+                                        <button class="btn btn-outline-success" onclick="openStatusModal(${item.id})"><i class="fas fa-check"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                        tasksBody.innerHTML += row;
+                    });
+                });
+        }
+
+        driverSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (val) {
+                kpiRow.style.display = 'flex';
+                driverActions.classList.remove('d-none');
+                loadTasks(val);
+            } else {
+                kpiRow.style.display = 'none';
+                driverActions.classList.add('d-none');
+                tasksBody.innerHTML = '<tr><td colspan="5" class="text-center p-4 text-muted">Önce kurye seçiniz.</td></tr>';
+            }
+        });
+
+        document.getElementById('btnAssignRandom').addEventListener('click', () => {
+            if (!currentDriverId) return;
+            fetch('/api/shipments/assign/random', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ driver_id: currentDriverId })
+            }).then(res => res.json()).then(data => {
+                showToast(`${data.assigned || 0} adet kargo atandı.`, 'success');
+                loadTasks(currentDriverId);
+            });
+        });
+
+        // Status Modal Logic
+        window.openStatusModal = function (id) {
+            document.getElementById('modalShipmentId').value = id;
+            var modal = new bootstrap.Modal(document.getElementById('statusModal'));
+            modal.show();
+        };
+
+        document.getElementById('btnSaveStatus').addEventListener('click', () => {
+            const sid = document.getElementById('modalShipmentId').value;
+            const status = document.getElementById('modalStatusSelect').value;
+            const note = document.getElementById('modalNote').value;
+
+            fetch(`/api/shipments/${sid}/status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status, note })
+            }).then(res => res.json()).then(d => {
+                var modal = bootstrap.Modal.getInstance(document.getElementById('statusModal'));
+                modal.hide();
+                showToast('Durum güncellendi', 'success');
+                if (currentDriverId) loadTasks(currentDriverId);
+            });
+        });
+
+        // Refresh
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            if (currentDriverId) loadTasks(currentDriverId);
+        });
+    });
+</script>
+{% endblock %}
